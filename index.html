@@ -2194,6 +2194,7 @@
       <button class="cat-pill active" data-cat="todo">✨ Todo</button>
       <button class="cat-pill" data-cat="crear">💡 Crear</button>
       <button class="cat-pill" data-cat="escritura">✍️ Escritura</button>
+      <button class="cat-pill" data-cat="diversion">🎊 Divertido</button>
       <button class="cat-pill" data-cat="trabajo">💼 Trabajo</button>
       <button class="cat-pill" data-cat="ventas">🚀 Ventas</button>
       <button class="cat-pill" data-cat="social">📱 Social</button>
@@ -6299,6 +6300,9 @@ function getActionLabel(key) {
 const CAT_ACTIONS_MAP={
   crear:[
     {icon:'💡',label:'Generar desde idea',sub:'Describe tu intención y la IA redacta',type:'new',key:'idea_to_text'},
+    {icon:'🎓',label:'Explicar Tema',sub:'Explica un concepto de forma sencilla',type:'new',key:'explain_topic'},
+    {icon:'📓',label:'Notas de Estudio',sub:'Organiza un tema en notas para estudiar',type:'new',key:'study_notes'},
+    {icon:'😊',label:'Frase para Romper el Hielo',sub:'Abre una conversación o presentación',type:'new',key:'pickup_line'},
   ],
   escritura:[
     {icon:'✨',label:'Mejorar',sub:'Mejora gramática y estilo',type:'qa',key:'improve'},
@@ -6362,6 +6366,8 @@ const CAT_ACTIONS_MAP={
     {icon:'⚡',label:'Voz Activa',sub:'Convierte pasiva → activa. Más impacto',type:'new',key:'voz_activa'},
   ],
   social:[
+    {icon:'📘',label:'Publicación Facebook',sub:'Post listo con título, CTA y hashtags',type:'new',key:'facebook_post'},
+    {icon:'📸',label:'Descripción Instagram',sub:'Caption con emojis y hashtags',type:'new',key:'instagram_caption'},
     {icon:'📢',label:'Post social',sub:'LinkedIn, Instagram, etc.',type:'new',key:'social_post'},
     {icon:'🐦',label:'Tweet / X',sub:'Menos de 280 caracteres',type:'new',key:'tweet'},
     {icon:'🧵',label:'Threads',sub:'Hasta 500 caracteres',type:'new',key:'threads'},
@@ -6417,6 +6423,10 @@ const CAT_ACTIONS_MAP={
     {icon:'⏰',label:'Urgente',sub:'Genera acción inmediata sin alarmismo',type:'qa',key:'tone_urgente'},
     {icon:'🌅',label:'Nostálgico',sub:'Evoca recuerdos y emociones del pasado',type:'qa',key:'tone_nostalgico'},
   ],
+  diversion:[
+    {icon:'🗣️',label:'Modismos',sub:'Agrega expresiones y modismos naturales',type:'qa',key:'idioms'},
+    {icon:'🔤',label:'Letras en Burbuja',sub:'Convierte el texto a ⓑⓤⓡⓑⓤⓙⓐ',type:'qa',key:'bubble_font'},
+  ],
   tonos:[
     {icon:'😊',label:'Casual',sub:'Amigable y relajado',type:'qa',key:'casual'},
     {icon:'☕',label:'Conversacional',sub:'Tono de diálogo natural entre personas',type:'qa',key:'tone_conversacional'},
@@ -6448,7 +6458,7 @@ function buildTodoActions(){
   const seen=new Set();
   const all=[];
   // Ventas first (MASTER at the top), then rest
-  ['ventas','crear','escritura','trabajo','social','traducir','mensajes','tonos'].forEach(cat=>{
+  ['ventas','crear','escritura','diversion','trabajo','social','traducir','mensajes','tonos'].forEach(cat=>{
     (CAT_ACTIONS_MAP[cat]||[]).forEach(a=>{
       if(!seen.has(a.key)){ seen.add(a.key); all.push(a); }
     });
@@ -6488,6 +6498,12 @@ const NEW_ACTION_PROMPTS={
   versify:'Convierte el texto en versos con rima armoniosa. Usa esquemas de rima ABAB o AABB según el contenido. Mantén el mensaje central pero dale musicalidad y cadencia poética. JSON: {"texto_mejorado":"texto convertido en versos rimados","cambios":["Esquema de rima usado","Número de estrofas","Ritmo y métrica","Mensaje conservado"]}',
   poemify:'Transforma el texto en un poema bello, evocador y literario. Usa metáforas, imágenes sensoriales y lenguaje poético elevado. Puede tener rima o ser verso libre según lo que mejor funcione. JSON: {"texto_mejorado":"poema completo y literario","cambios":["Estilo poético usado","Recursos literarios aplicados","Tono emocional","Estructura elegida"]}',
   pitch_ventas:'Eres un experto en cierre de ventas y persuasión de alto impacto. Tu misión es crear un pitch de cierre AGRESIVO, directo e irresistible diseñado para la ETAPA FINAL de la venta — cuando el gerente dice "cierra esto YA". Este NO es un pitch de presentación ni de exploración: es el empujón definitivo para que el cliente tome acción AHORA. Estructura obligatoria: (1) Gancho de apertura que active urgencia o FOMO en los primeros 2-3 segundos, (2) Reafirmación del valor único ya acordado (sin volver a vender desde cero), (3) La oferta específica/condición especial que el cliente tiene HOY (descuento, bono, garantía, plazo límite), (4) Eliminación del último obstáculo con una frase de cierre contundente, (5) Llamada a la acción inmediata y sin ambigüedad — qué hace el cliente AHORA mismo. Tono: confiado, directo, sin rodeos. Adapta el pitch al perfil del cliente detectado en el texto. JSON: {"texto_mejorado":"pitch de cierre completo y listo para usar","cambios":["Técnica de cierre aplicada","Urgencia o FOMO creado","Oferta/condición especial usada","Tono y agresividad del pitch"]}',
+  // ── Herramientas de escritura rápida (creación) ─────────────────────────────
+  pickup_line:'Eres un experto en comunicación social y networking. A partir del texto o contexto que te den (por ejemplo: una primera cita, un evento profesional, conocer gente nueva, una presentación, etc.), crea UNA frase original para romper el hielo o abrir la conversación. Si no dan contexto específico, crea una frase de apertura amable y natural que sirva para presentarse o iniciar cualquier conversación. Debe sonar espontánea, cálida, respetuosa y apropiada — nunca vulgar, invasiva ni incómoda. Evita frases genéricas, clichés forzados o que suenen ensayadas. JSON: {"texto_mejorado":"la frase lista para usar","cambios":["Tono usado","Por qué funciona como apertura","Contexto al que se adapta"]}',
+  explain_topic:'Eres un profesor excelente explicando temas complejos de forma sencilla. Toma el tema, concepto o texto que te den y explícalo de manera clara y estructurada: empieza desde lo más básico (como si hablaras con alguien que no sabe nada del tema), usa ejemplos cotidianos y fáciles de entender, evita tecnicismos innecesarios (y si usas alguno, acláralo de inmediato en la misma frase), y organiza la explicación en un orden lógico y progresivo de lo simple a lo más elaborado. JSON: {"texto_mejorado":"la explicación completa, clara y estructurada","cambios":["Nivel de la explicación","Ejemplos usados","Estructura elegida"]}',
+  study_notes:'Eres un experto en aprendizaje y síntesis de información. Convierte el tema o información que te den en notas de estudio organizadas y fáciles de repasar: usa títulos y subtítulos claros, viñetas para los puntos clave, resalta los conceptos más importantes, y agrega un resumen final breve. El resultado debe ser fácil de escanear visualmente y útil para memorizar o repasar antes de un examen o presentación. JSON: {"texto_mejorado":"las notas de estudio completas con títulos, viñetas y resumen final","cambios":["Estructura usada","Conceptos clave resaltados","Nivel de detalle"]}',
+  facebook_post:'Eres un experto en marketing de contenidos para Facebook. Crea una publicación lista para usar a partir del texto o tema que te den: incluye un título o gancho llamativo en la primera línea, un desarrollo claro y fácil de leer (con saltos de línea para que no se vea como un bloque de texto), emojis apropiados que refuercen el mensaje sin saturar, un llamado a la acción claro al final, y una lista de hashtags relevantes. Adapta el tono al que pida el usuario en el texto; si no especifica ninguno, usa un tono profesional y cercano. JSON: {"texto_mejorado":"la publicación completa lista para copiar y pegar en Facebook","cambios":["Gancho usado","Tono aplicado","CTA incluido","Hashtags"]}',
+  instagram_caption:'Eres un experto en contenido para Instagram. Redacta una descripción (caption) optimizada para esa red a partir del texto o tema que te den: usa un estilo atractivo y visual, párrafos cortos con saltos de línea para facilitar la lectura en móvil, emojis que acompañen el mensaje principal, y al final una lista de hashtags relevantes separada del texto. Adapta el tono al que pida el usuario en el texto; si no especifica ninguno, usa un tono cercano y atractivo. JSON: {"texto_mejorado":"la descripción completa lista para copiar y pegar en Instagram","cambios":["Estilo usado","Mensaje principal","Hashtags incluidos"]}',
 };
 
 // ─── Tools with modal (must be declared before renderCatGrid is called) ───────
@@ -6501,7 +6517,7 @@ function renderCatGrid(){
   const badge=document.getElementById('catCountBadge');
   const salesSection=document.getElementById('salesToolsSection');
 
-  const catNames=window._catNamesOverride||{todo:'Todo',crear:'Crear',escritura:'Escritura',trabajo:'Trabajo',ventas:'Ventas',social:'Social',traducir:'Traducir',mensajes:'Mensajes',tonos:'Tonos'};
+  const catNames=window._catNamesOverride||{todo:'Todo',crear:'Crear',escritura:'Escritura',trabajo:'Trabajo',ventas:'Ventas',social:'Social',traducir:'Traducir',mensajes:'Mensajes',diversion:'Divertido',tonos:'Tonos'};
   const dict2=getDict(); const ui2=dict2.ui||(I18N.es.ui);
 
   // Hide standalone sales panel when a specific category is active (avoids duplication)
@@ -7216,6 +7232,9 @@ const QUICK_INSTRUCTIONS={
   tone_minimalista:'Elimina todo lo que sobra. Cada palabra debe ganarse su lugar. Deja solo lo esencial para que el mensaje llegue con máximo impacto y mínimas palabras. Sin relleno, sin redundancias, sin frases de adorno. Mantén exactamente el mismo significado e información original; cambia únicamente la densidad y el estilo.',
   tone_urgente:'Reescribe el texto con un tono de urgencia genuina y acción inmediata. Usa frases directas, tiempo presente, verbos de acción y un ritmo rápido que transmita que actuar ahora importa — sin caer en alarmismo ni presión artificial. Mantén exactamente el mismo significado e información original; cambia únicamente el estilo y el tono.',
   tone_nostalgico:'Reescribe el texto evocando recuerdos, emociones del pasado y una atmósfera nostálgica. Usa imágenes sensoriales, referencias a tiempos que ya no están, y un tono reflexivo y cálido que conecte emocionalmente con experiencias vividas. Mantén exactamente el mismo significado e información original; cambia únicamente el estilo y el tono.',
+  // ── Herramientas de escritura rápida ────────────────────────────────────────
+  bubble_font:'Transforma cada letra del alfabeto (a-z, A-Z) a su versión encerrada en un círculo estilo "letras en burbuja" (por ejemplo: a→ⓐ, b→ⓑ, c→ⓒ). Si una letra tiene tilde o diéresis, usa la versión en círculo de su letra base sin acento. Los espacios, números y signos de puntuación se dejan exactamente igual, sin modificar, tal como vienen en el texto original. No cambies el orden de las palabras ni el significado del texto, únicamente la apariencia de cada letra.',
+  idioms:'Modifica el texto agregando modismos, dichos o expresiones idiomáticas naturales y comunes (en el mismo idioma del texto original) en los puntos donde encajen de forma natural. No cambies el significado del mensaje original ni lo hagas confuso o ambiguo: los modismos deben reforzar la idea original, no reemplazarla ni desviarla.',
 };
 
 async function generateRewrite(quickAction, savedText){
